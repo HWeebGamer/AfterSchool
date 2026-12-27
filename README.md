@@ -1,0 +1,60 @@
+# After School
+
+After School is a Windows visual novel library and launcher with VNDB search, custom entries, playtime tracking, and optional Japanese locale support.
+
+**[Download AfterSchool.exe for Windows x64](https://github.com/HWeebGamer/AfterSchool/releases/latest/download/AfterSchool.exe)**
+
+![After School start screen](docs/start.png)
+
+## Getting started
+
+Download and run AfterSchool.exe. The executable includes the .NET runtime. It is unsigned.
+
+1. Select **Add your first game** and browse to a game directory. If there is exactly one EXE in that directory, the app selects it. Check the selection before launching. Use **Choose** for a launcher in a subfolder.
+2. Set the title and reading category. Select **Search VNDB** and check the selected match. The search sends your title to VNDB. Local paths stay on the computer.
+3. Select **Add to library** to import details. Use **Skip lookup** to save offline. Search again under **Edit** to refresh an entry. Editing the display name alone keeps the existing link.
+4. Use **Play** to launch a trusted executable, the heart for favorites, and **Edit** to change reading status or remove an entry. Removal leaves the game files in place.
+
+The [VNDB Kana API](https://api.vndb.org/kana) provides title-level metadata and artwork. Different editions may share one entry. Cover thumbnails serve as library icons. Previews open in a larger viewer. Cast entries with spoiler flags are excluded and tagged spoilers are hidden. Images require at least one rating and zero reported sexual and violence scores. Community ratings can be incomplete. A flower stands in for missing artwork.
+
+Library data and cached images are in `%LOCALAPPDATA%\AfterSchool`. Back up library.json with the app closed. The previous save is library.json.bak. Internet access is needed for lookups and uncached images. Run one copy of the app at a time.
+
+## Japanese locale
+
+Under **Add game** or **Edit**, select the game executable, tick **Launch in Japanese locale**, save and press **Play**. The option is off by default. Each title remembers its own setting, including custom entries. Leave the box clear for a normal launch.
+
+After School automatically detects your registered [Locale Emulator](https://github.com/xupefei/Locale-Emulator) installation. In **Settings → Locale Emulator**, you can also choose LEProc.exe manually. The manager reads LEConfig.xml and selects the non-admin **Run in Japanese** profile, or another non-admin ja-JP profile when that name is unavailable. It leaves your Windows settings and profile files unchanged.
+
+For a private copy, open **Settings → Locale Emulator → Install from GitHub** and then **Save settings**. After School downloads [version 2.5.0.1](https://github.com/xupefei/Locale-Emulator/releases/tag/v2.5.0.1), checks the archive against a pinned SHA-256 digest, and creates a Japanese profile under `%LOCALAPPDATA%\AfterSchool\LocaleEmulator\2.5.0.1`. This leaves your registered copy and Explorer menus unchanged. **Use local copy** selects the downloaded copy again. **Auto-detect** switches back to your registered installation. **Releases** opens the project's GitHub release history.
+
+Use the native 32-bit game executable. Locale Emulator cannot launch 64-bit games in Japanese locale. Managed .NET programs may retain the system language and code page. This option does not translate text.
+
+For playtime, the manager looks for a new process with the exact selected game path for up to 12 seconds. Separate launchers that start a different EXE can interrupt tracking.
+
+## Developer filters and custom entries
+
+Use **All developers** to filter by developer, or select **Unassigned** to find missing data. Search checks both titles and developer names. **Developer A–Z** and **Developer Z–A** keep favourites first and place missing developers last within each group. VNDB imports use developer credits. Co-developed titles appear under each developer.
+
+In **Add game** or **Edit**, select **Custom** to set your own developer, release date, synopsis, cover, screenshots and character profiles. Separate multiple developer names with semicolons. Release dates accept YYYY, YYYY-MM or YYYY-MM-DD. The folder and title are required. Other fields are optional. Scroll down to manage images and characters.
+
+Custom artwork is copied to the CustomArt folder under the library data directory. Include it in backups. Removing an entry leaves those files intact. Switching an imported game to Custom preserves existing details unless you change them. A later VNDB import can replace custom metadata after confirmation.
+
+## Settings and playtime
+
+Open **Settings** on the start screen or at the bottom of the library. Choose Day or Night, preview a PNG, JPEG or BMP, and select **Save settings**. A copy of your image stays locally in the app data folder as background.img. Use **Use theme background** to switch back to the campus. The saved copy can remain on disk until replaced. Falling petals can be disabled independently.
+
+Favourites appear first in every sort, including **Most played**. Filters and search still limit the visible games.
+
+Playtime starts with **Play** and measures how long the selected executable runs, including idle time. Select the actual game executable when possible. A separate launcher may close before the game does. Keep the manager open or minimised. It saves every 30 seconds, when a game exits and when you confirm closing during play. Older entries start at zero because previous versions did not record durations.
+
+## Build and test
+
+Use the .NET 10 SDK on Windows.
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false -p:DebugType=None -o dist
+.\dist\AfterSchool.exe --check --live | Out-Null
+Get-Content check.log
+```
+
+Omit --live for a fixture-only test. Tests use a separate temporary library, render PNGs in the current working directory, and use a short-lived copy of the app for timing without starting a game.

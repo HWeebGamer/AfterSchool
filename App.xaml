@@ -1,0 +1,70 @@
+<Application x:Class="AfterSchool.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Application.Resources>
+<Style TargetType="Button">
+ <Setter Property="Padding" Value="16,9"/>
+ <Setter Property="Margin" Value="3"/>
+ <Setter Property="FontWeight" Value="SemiBold"/>
+ <Setter Property="Cursor" Value="Hand"/>
+ <Setter Property="Template">
+ <Setter.Value>
+ <ControlTemplate TargetType="Button">
+ <Border Name="pill" CornerRadius="19" BorderBrush="{DynamicResource ToneCEFFFFFF}" BorderThickness="1" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" RenderTransformOrigin=".5,.5">
+ <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+ <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+ </Border>
+ <ControlTemplate.Triggers>
+ <Trigger Property="IsMouseOver" Value="True">
+ <Setter TargetName="pill" Property="BorderBrush" Value="#FF86AD"/>
+ <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="pill" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-2" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+ <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="pill" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+ </Trigger>
+ <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".7"/></Trigger>
+ <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+ </ControlTemplate.Triggers>
+ </ControlTemplate>
+ </Setter.Value></Setter>
+</Style>
+<Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource Tone26466D}"/><Setter Property="CaretBrush" Value="{DynamicResource Tone26466D}"/>
+ <Setter Property="Padding" Value="10,7"/>
+ <Setter Property="BorderBrush" Value="{DynamicResource ToneBCD5E8}"/>
+ <Setter Property="VerticalContentAlignment" Value="Center"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+ <Border CornerRadius="9" Background="{DynamicResource ToneFFFFFF}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"><ScrollViewer x:Name="PART_ContentHost"/></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="#ED5989"/></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="ComboBox">
+ <Setter Property="MaxDropDownHeight" Value="280"/>
+ <Setter Property="Template">
+  <Setter.Value>
+   <ControlTemplate TargetType="ComboBox">
+    <Grid>
+     <ToggleButton Focusable="False" Cursor="Hand" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}">
+      <ToggleButton.Template>
+       <ControlTemplate TargetType="ToggleButton">
+        <Border x:Name="box" Background="{DynamicResource ToneF3F9FF}" BorderBrush="{DynamicResource ToneC4DBEF}" BorderThickness="1" CornerRadius="10">
+         <Path HorizontalAlignment="Right" Margin="0,0,12,0" VerticalAlignment="Center" Data="M0,0 L5,5 L10,0" Stroke="{DynamicResource Tone2978B7}" StrokeThickness="1.6"/>
+        </Border>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#ED5989"/></Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate>
+      </ToggleButton.Template>
+     </ToggleButton>
+     <TextBlock IsHitTestVisible="False" Margin="11,8,30,8" VerticalAlignment="Center" Foreground="{DynamicResource Tone26466D}" TextTrimming="CharacterEllipsis" Text="{Binding SelectionBoxItem,RelativeSource={RelativeSource TemplatedParent}}"/>
+     <Popup Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" PopupAnimation="Fade">
+      <Border MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" Background="{DynamicResource ToneFFFFFF}" BorderBrush="{DynamicResource ToneBCD5E8}" BorderThickness="1" CornerRadius="9" Padding="6">
+       <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}"><ItemsPresenter/></ScrollViewer>
+      </Border>
+     </Popup>
+    </Grid>
+   </ControlTemplate>
+  </Setter.Value>
+ </Setter>
+</Style>
+<Style TargetType="ComboBoxItem"><Setter Property="Padding" Value="8,6"/><Setter Property="Foreground" Value="{DynamicResource Tone26466D}"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+<Border x:Name="item" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="6"><ContentPresenter/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="item" Property="Background" Value="{DynamicResource ToneFFDEEB}"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Setter.Value></Setter></Style></Application.Resources>
+</Application>

@@ -1,0 +1,39 @@
+# Build and local tooling
+/bin/
+/obj/
+/dist/
+/.vs/
+/.vscode/
+/.idea/
+*.user
+*.suo
+*.log
+*.pdb
+*.exe
+*.dll
+*.zip
+
+# Local test runs and obsolete helper downloads
+/verification/
+/ThirdParty/
+/characters.png
+/editor.png
+/library.png
+/screens.png
+/start.png
+/night-start.png
+/night-library.png
+/settings.png
+/custom.png
+
+# User data and credentials
+.env*
+*.pfx
+*.pem
+*.key
+/library.json*
+/settings.json*
+/Art/
+/CustomArt/
+/background.img
+/LocaleEmulator/
