@@ -7,6 +7,8 @@ static class Checks
         Application.Current.ShutdownMode=ShutdownMode.OnExplicitShutdown;
         Library.Root=Path.Combine(Path.GetTempPath(),"AfterSchoolTest"+Guid.NewGuid());
         File.WriteAllText("check.log","Started\n");
+        using(var updater=typeof(App).Assembly.GetManifestResourceStream("AfterSchoolUpdater.exe"))
+            if(updater==null || updater.ReadByte()!=77 || updater.ReadByte()!=90)throw new Exception("Missing embedded updater");
         var home=new Home();
         home.Render("start");
         new Preferences(true).Save(null);
@@ -91,6 +93,13 @@ partial class Home
     internal async Task TestViews()
     {
         await Task.Delay(550);Render("library");
+        foreach(Button row in list.Children)
+        {
+            var content=(StackPanel)row.Content;
+            var labels=(StackPanel)content.Children[1];
+            if(row.ToolTip!=null || labels.Children.OfType<TextBlock>().Any(t=>t.ToolTip!=null))
+                throw new Exception("Library row tooltip returned");
+        }
         section=1;Details();Render("screens");
         section=2;Details();Render("characters");
         category.SelectedIndex=1;

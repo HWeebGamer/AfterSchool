@@ -6,6 +6,14 @@ After School is a Windows visual novel library and launcher with VNDB search, cu
 
 ![After School start screen](docs/start.png)
 
+## Updating
+
+**Already on v1.0.0?** Close After School and download [AfterSchoolUpdater.exe](https://github.com/HWeebGamer/AfterSchool/releases/latest/download/AfterSchoolUpdater.exe). Put it beside AfterSchool.exe or select your existing copy when prompted. Run it and confirm the version and destination. The updater needs Windows .NET Framework 4.8 and a writable app folder.
+
+**On v1.0.1 or later**, open **Settings → Save and check for updates**. Finish any running games first. The updater checks the latest stable GitHub release and asks before installing a newer version. It checks the download against GitHub's SHA-256 digest, keeps the previous EXE as a versioned .bak file and restarts the app. Library data, art, settings and playtime stay in place. To restore the previous build, close the app and rename the backup to AfterSchool.exe after moving the newer EXE aside.
+
+Only published releases appear in the updater. Main branch commits do not trigger an update.
+
 ## Getting started
 
 Download and run AfterSchool.exe. The executable includes the .NET runtime. It is unsigned.
@@ -49,7 +57,7 @@ Playtime starts with **Play** and measures how long the selected executable runs
 
 ## Build and test
 
-Use the .NET 10 SDK on Windows.
+Use the .NET 10 SDK on Windows x64 with .NET Framework 4.8. The build uses the Windows Framework C# compiler to create the standalone updater and embed it in the app. Both EXEs are written to dist.
 
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false -p:DebugType=None -o dist

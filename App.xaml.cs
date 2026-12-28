@@ -192,10 +192,10 @@ partial class Home:Window
         {
             var name=Label((g.Favorite?"♥  ":"")+g.Title,16,Navy,true);name.MaxHeight=46;name.TextTrimming=TextTrimming.CharacterEllipsis;
             var subtitle=Label(g.Studio==""?g.Category:g.Category+"  ·  "+g.Studio,13,Grey);
-            subtitle.TextWrapping=TextWrapping.NoWrap;subtitle.TextTrimming=TextTrimming.CharacterEllipsis;subtitle.ToolTip=g.Studio;
+            subtitle.TextWrapping=TextWrapping.NoWrap;subtitle.TextTrimming=TextTrimming.CharacterEllipsis;
             var text=Col(name,subtitle);text.Width=205;text.Margin=new(8,0,0,0);
             var b=Btn(Row(Art(g.Cover,46,62),text),()=>{selected=g;section=0;Refresh();},selected==g?"#FFDEEB":"#F1F7FD");
-            b.Padding=new(6);b.ToolTip=g.Title;list.Children.Add(b);
+            b.Padding=new(6);System.Windows.Automation.AutomationProperties.SetName(b,g.Title+" "+g.Studio);list.Children.Add(b);
         }
         if(selected==null)list.Children.Add(Label("No titles match these filters."));
         Details();

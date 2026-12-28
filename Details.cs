@@ -15,7 +15,7 @@ partial class Home
         var edit=Btn("Edit",()=>Edit(g));edit.IsEnabled=!active && !starting;
         var play=Btn(active?"Running":starting?"Starting…":"▶  Play",()=>Play(g),Pink,"White");play.IsEnabled=!active && !starting;
         var tools=Row(heart,edit,play);
-        var title=Label(g.Title,25,Navy,true);title.MaxHeight=72;title.TextTrimming=TextTrimming.CharacterEllipsis;title.ToolTip=g.Title;
+        var title=Label(g.Title,25,Navy,true);title.MaxHeight=72;title.TextTrimming=TextTrimming.CharacterEllipsis;
         var meta=Label(string.Join("   ·   ",new[]{g.Studio,g.Date,g.Category,g.JapaneseLocale?"Japanese locale":null}.Where(s=>!string.IsNullOrEmpty(s))),14,Grey);
         meta.MaxHeight=40;
         var tabs=Row();

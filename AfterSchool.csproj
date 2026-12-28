@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <Version>1.0.1</Version>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -9,4 +10,15 @@
   </PropertyGroup>
   <ItemGroup><Resource Include="campus.png;night.png"/></ItemGroup>
 
+  <ItemGroup>
+    <Compile Remove="updater/**/*.cs" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)AfterSchoolUpdater.exe" LogicalName="AfterSchoolUpdater.exe" />
+  </ItemGroup>
+  <Target Name="BuildUpdater" BeforeTargets="PrepareForBuild">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="&quot;$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /target:winexe /optimize+ /win32icon:flower.ico /r:System.Net.Http.dll /r:System.Runtime.Serialization.dll /out:&quot;$(IntermediateOutputPath)AfterSchoolUpdater.exe&quot; updater\Updater.cs" />
+  </Target>
+  <Target Name="PublishUpdater" AfterTargets="Publish">
+    <Copy SourceFiles="$(IntermediateOutputPath)AfterSchoolUpdater.exe" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>
