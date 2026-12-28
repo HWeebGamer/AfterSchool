@@ -20,6 +20,7 @@ class Game
     public string Exe {get;set;}="";
     public string Category {get;set;}="Backlog";
     public TimeSpan Playtime {get;set;}
+    public bool BackupSaves {get;set;}
     public bool JapaneseLocale {get;set;}
     public bool Favorite {get;set;}
     public DateTime Added {get;set;}=DateTime.UtcNow;
@@ -41,7 +42,7 @@ static class Library
 {
     public static string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AfterSchool");
     static string FileName=>Path.Combine(Root,"library.json");
-    public static List<Game> Load()=>File.Exists(FileName)?JsonSerializer.Deserialize<List<Game>>(File.ReadAllText(FileName))??[]:[];
+    public static List<Game> Load()=>File.Exists(FileName)?JsonSerializer.Deserialize<List<Game>>(File.ReadAllText(FileName))??throw new JsonException("Empty library."):[];
     public static void Save(List<Game> games)
     {
         Directory.CreateDirectory(Root);

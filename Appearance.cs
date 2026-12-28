@@ -122,7 +122,7 @@ partial class Home
             var next=new Preferences(theme.SelectedIndex==1,custom!=null,petalsToggle.IsChecked==true,manual);
             try{next.Save(pending);}
             catch(Exception e){MessageBox.Show(w,e.Message,"Could not save settings");return false;}
-            prefs=next;ApplyAppearance(custom);w.Close();Fade(page);return true;
+            prefs=next;ApplyAppearance(custom);QueueLibrary();w.Close();Fade(page);return true;
         }
         var save=Btn("Save settings",()=>SavePreferences(),Pink,"White");
         var update=Btn("Save and check for updates",()=>{
@@ -140,13 +140,14 @@ partial class Home
             }
             catch(Exception e){MessageBox.Show(e.Message,"Could not start updater");}
         });
+        var backups=Btn("Manage backups",()=>BackupWindow(w).ShowDialog());
         var cancellation=new CancellationTokenSource();
         w.Closed+=(_,_)=>{cancellation.Cancel();cancellation.Dispose();};
         string InstallLabel()=>File.Exists(LocaleInstall.Launcher)?"Use local copy":"Install from GitHub";
         var install=Btn(InstallLabel(),()=>{},Blue,"White");
         var releases=Btn("Releases  ↗",()=>Open(LocaleInstall.Releases));
         install.Click+=async (_,_)=>{
-            install.IsEnabled=select.IsEnabled=detect.IsEnabled=update.IsEnabled=save.IsEnabled=false;
+            install.IsEnabled=select.IsEnabled=detect.IsEnabled=backups.IsEnabled=update.IsEnabled=save.IsEnabled=false;
             install.Content="Installing…";
             location.Text="Verifying Locale Emulator "+LocaleInstall.Version+"…";
             try
@@ -163,13 +164,14 @@ partial class Home
             finally
             {
                 install.Content=InstallLabel();
-                install.IsEnabled=select.IsEnabled=detect.IsEnabled=update.IsEnabled=save.IsEnabled=true;
+                install.IsEnabled=select.IsEnabled=detect.IsEnabled=backups.IsEnabled=update.IsEnabled=save.IsEnabled=true;
             }
         };
         var actions=Row(Btn("Cancel",w.Close),save);actions.HorizontalAlignment=HorizontalAlignment.Right;
         DockPanel.SetDock(actions,Dock.Bottom);
         var body=Col(Label("Settings",25,Pink,true),
             Line(Label("After School v"+typeof(Home).Assembly.GetName().Version!.ToString(3),14,Navy,true),update),
+            Line(Label("Automatic backups   ·   On",14,Blue,true),backups),
             Label("Theme",15,Navy,true),theme,
             Label("Background",15,Navy,true),preview,caption,Row(choose,reset),petalsToggle,
             Label("Locale Emulator  ·  32-bit games",15,Navy,true),location,Row(install,releases),Row(select,detect));

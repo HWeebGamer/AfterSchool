@@ -80,9 +80,9 @@ partial class Home
         w.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape)w.Close();};
         Display(0);w.ShowDialog();
     }
-    bool Save()
+    bool Save(bool periodic=false)
     {
-        try{Library.Save(games);return true;}
+        try{Library.Save(games);QueueLibrary(periodic);return true;}
         catch(Exception e){MessageBox.Show(this,e.Message,"Could not save library");return false;}
     }
 }

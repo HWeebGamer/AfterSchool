@@ -28,6 +28,7 @@ partial class Home
                 "Playtime",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)
             {e.Cancel=true;return;}
             Tick();
+            foreach(var game in sessions.Keys)QueueSaves(game);
             if(!Save())e.Cancel=true;
         };
         Closed+=(_,_)=>{
@@ -52,7 +53,7 @@ partial class Home
                 catch(System.ComponentModel.Win32Exception){ }
                 catch(InvalidOperationException){ }
                 session.Process.Dispose();
-                sessions.Remove(game);
+                sessions.Remove(game);QueueSaves(game);
                 ended=true;
             }
             game.Playtime=session.Previous+elapsed;
@@ -61,7 +62,7 @@ partial class Home
         if(selected!=null && clockLabel!=null)clockLabel.Text=TimeText(selected);
         if(ended || checkpoint.Elapsed>=TimeSpan.FromSeconds(30))
         {
-            checkpoint.Restart();Save();
+            checkpoint.Restart();Save(periodic:!ended);
             if(ended || sort.SelectedIndex==5)Refresh();
         }
     }

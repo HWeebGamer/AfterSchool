@@ -38,6 +38,14 @@ class UpdateChecks
             var backup=candidate.Replace(target,next,old);
             candidate.Verify(target);
             release.Verify(backup);
+            var duplicate=backup+"."+Guid.NewGuid().ToString("N");
+            var extra=backup+"."+Guid.NewGuid().ToString("N");
+            File.Copy(backup,duplicate);File.Copy(backup,extra);
+            var personal=target+".v0.9.0.bak";
+            File.WriteAllText(personal,"unrelated");
+            Release.TrimBackups(target,backup);
+            if(!File.Exists(backup) || File.Exists(duplicate)==File.Exists(extra) || !File.Exists(personal))
+                throw new Exception("Updater backup rotation failed");
             Console.WriteLine("Upgrade and backup verified for "+old+" to "+Release.Installed(target));
         }
     }

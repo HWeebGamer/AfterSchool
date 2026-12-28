@@ -12,6 +12,7 @@ partial class Home
         var folder=new TextBox{Text=draft.Folder};
         var exe=new TextBox{Text=draft.Exe};
         var japanese=new CheckBox{Content="Launch in Japanese locale",IsChecked=draft.JapaneseLocale,Foreground=Ink(Navy),Margin=new(5,10,4,6),ToolTip="Use Locale Emulator for this 32-bit game only."};
+        var saves=new CheckBox{Content="Automatically back up game saves",IsChecked=draft.BackupSaves,Foreground=Ink(Navy),Margin=new(5,8,3,3)};
         var status=Choice(Categories,Array.IndexOf(Categories,draft.Category));
         var info=Label(draft.Id==""?"Search by title, then select a match. You can also save offline.":"Linked to "+draft.Id+". Search again to refresh or replace this match.",14,Grey);
         bool custom=draft.Custom;
@@ -60,11 +61,13 @@ partial class Home
                 if(old!=null)games.Insert(index,old);
                 return;
             }
+            if(game!=null)QueueSaves(game);
             search.Clear();category.SelectedIndex=0;developer.SelectedIndex=0;selected=game;section=0;
             w.Close();ShowLibrary();
         }
         var save=Btn(old==null?"Add to library":"Save changes",async ()=>{
             if(!title.IsEnabled)return;
+            draft.BackupSaves=saves.IsChecked==true;
             draft.JapaneseLocale=japanese.IsChecked==true;
             draft.Title=title.Text.Trim();draft.Category=(string)status.SelectedItem;
             draft.Folder=folder.Text.Trim().Trim('"');draft.Exe=exe.Text.Trim().Trim('"');
@@ -112,7 +115,7 @@ partial class Home
         }
         Switch(custom);
         var form=Col(Label(old==null?"Add a game":"Edit game",25,Pink,true),
-            Label("Game directory"),Line(folder,browse),Label("Launch executable  ·  optional"),Line(exe,pick),japanese,
+            Label("Game directory"),Line(folder,browse),Label("Launch executable  ·  optional"),Line(exe,pick),japanese,SaveOptions(w,folder,saves,old),
             Label("Category"),status,source,Label("Library title"),Line(title,lookup),online,customHost);
         var footer=Col(info,Line(remove,actions));DockPanel.SetDock(footer,Dock.Bottom);
         w.Content=PanelBox(new DockPanel{Children={footer,Scroll(form)}});

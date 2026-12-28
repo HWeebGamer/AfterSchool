@@ -11,6 +11,7 @@ static class Checks
             if(updater==null || updater.ReadByte()!=77 || updater.ReadByte()!=90)throw new Exception("Missing embedded updater");
         var home=new Home();
         home.Render("start");
+        BackupChecks.Run();
         new Preferences(true).Save(null);
         var moon=new Home();moon.Render("night-start");
         moon.Render("settings",(FrameworkElement)moon.Settings().Content);
@@ -136,6 +137,9 @@ partial class Home
         for(int i=0;i<80 && sessions.Count>0;i++){await Task.Delay(150);Tick();}
         if(sessions.Count>0 || Library.Load()[0].Playtime<=TimeSpan.FromHours(2))throw new Exception("Final timer failed");
         File.AppendAllText("check.log","Pinned in all sorts. Stored "+favorite.Playtime+Environment.NewLine);
+        await pendingBackup;
+        if(!Backups.History().Any(p=>p.State.Games.Any(g=>g.Playtime>TimeSpan.FromHours(2))))throw new Exception("Auto backup failed");
+        Render("backups",(FrameworkElement)BackupWindow(Settings()).Content);
         games.Clear();ShowLibrary();games.Add(new Game{Title="Test"});search.Clear();ShowLibrary();
     }
 }

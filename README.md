@@ -12,7 +12,7 @@ After School is a Windows visual novel library and launcher with VNDB search, cu
 
 **On v1.0.1 or later**, open **Settings → Save and check for updates**. Finish any running games first. The updater checks the latest stable GitHub release and asks before installing a newer version. It checks the download against GitHub's SHA-256 digest, keeps the previous EXE as a versioned .bak file and restarts the app. Library data, art, settings and playtime stay in place. To restore the previous build, close the app and rename the backup to AfterSchool.exe after moving the newer EXE aside.
 
-Only published releases appear in the updater. Main branch commits do not trigger an update.
+Starting with the v1.0.2 updater, successful updates retain up to two previous app executables. Only published releases appear in the updater. Main branch commits do not trigger an update.
 
 ## Getting started
 
@@ -26,6 +26,20 @@ Download and run AfterSchool.exe. The executable includes the .NET runtime. It i
 The [VNDB Kana API](https://api.vndb.org/kana) provides title-level metadata and artwork. Different editions may share one entry. Cover thumbnails serve as library icons. Previews open in a larger viewer. Cast entries with spoiler flags are excluded and tagged spoilers are hidden. Images require at least one rating and zero reported sexual and violence scores. Community ratings can be incomplete. A flower stands in for missing artwork.
 
 Library data and cached images are in `%LOCALAPPDATA%\AfterSchool`. Back up library.json with the app closed. The previous save is library.json.bak. Internet access is needed for lookups and uncached images. Run one copy of the app at a time.
+
+## Automatic backups
+
+After School creates local restore points for the library, playtime, favourites, character profiles, settings, custom artwork and active background. This is on by default. It runs at startup with existing data, after library or settings changes, when games finish and about every 30 minutes during play. Ordinary 30-second playtime saves still go to the live library.
+
+Open **Settings → Manage backups** for the history, storage used, **Back up now** and **Restore selected**. Finish playing before restoring. Restoring replaces the saved library and settings, including playtime. If the library is missing or unreadable, startup offers to recover a usable backup. The separate library.json.bak remains a fallback.
+
+After School keeps up to 10 library versions, preferring recent changes and snapshots from distinct days. Identical images share storage. The target is 512 MiB, with the latest complete snapshot always retained even if it exceeds the target. The backup folder is **%LOCALAPPDATA%\AfterSchool\Backups**. Copy the whole folder including Media to a different drive to protect against disk failure. Keep backups private because they include local paths. Downloadable VNDB image cache files, game installations and Locale Emulator binaries are excluded.
+
+### Optional game saves
+
+Under **Add game** or **Edit**, check the detected folder and choose **Back up once** or enable **Automatically back up game saves**. The app checks the first matching folder under the game directory in this order — save, saves, savedata, save_data, save data, save-data, game\saves. Locations outside the game directory, including Documents and AppData, are not scanned. Linked files, linked folders and common executable or script files are skipped. Only enable this for a folder containing the intended game saves.
+
+Automatic copies run when you save the entry, at startup, after play and when closing during play. Each game directory has its own ZIP history under Backups\GameSaves. Up to three distinct versions are kept per directory with a separate 256 MiB target. Folders over 256 MiB or 10,000 files are skipped with a warning. **Recover a copy** verifies the selected archive and extracts into a fresh folder. Close the game and check the files before copying them back. Library restores do not change live game saves. Keep the same game directory in the editor to access its history.
 
 ## Japanese locale
 

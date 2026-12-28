@@ -12,7 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly:System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.2.0")]
 [assembly:System.Reflection.AssemblyProduct("After School Updater")]
 
 namespace AfterSchoolUpdates
@@ -101,6 +101,32 @@ namespace AfterSchoolUpdates
                     throw new InvalidDataException("SHA-256 verification failed. Your current app was left in place.");
             }
             if(Installed(temp)!=Version)throw new InvalidDataException("The downloaded app version does not match GitHub.");
+        }
+
+        // Keep the last two updater-created rollback copies, never arbitrary .bak files.
+        internal static void TrimBackups(string target,string newest)
+        {
+            try
+            {
+                var prefix=Path.GetFileName(target)+".v";
+                var pattern="^"+System.Text.RegularExpressions.Regex.Escape(prefix)+@"(\d+\.\d+\.\d+)\.bak(?:\.[0-9a-f]{32})?$";
+                int kept=1;
+                foreach(var file in new DirectoryInfo(Path.GetDirectoryName(target)).EnumerateFiles(prefix+"*.bak*").OrderByDescending(f=>f.LastWriteTimeUtc))
+                {
+                    var match=System.Text.RegularExpressions.Regex.Match(file.Name,pattern);
+                    if(!match.Success || String.Equals(file.FullName,newest,StringComparison.OrdinalIgnoreCase) ||
+                       (file.Attributes&FileAttributes.ReparsePoint)!=0)continue;
+                    try
+                    {
+                        if(Installed(file.FullName).ToString()!=match.Groups[1].Value)continue;
+                        if(kept++>=2)file.Delete();
+                    }
+                    catch(InvalidDataException){}
+                }
+            }
+            catch(IOException){}
+            catch(UnauthorizedAccessException){}
+            catch(System.ComponentModel.Win32Exception){}
         }
 
         internal string Replace(string target,string temp,Version previous)
@@ -210,6 +236,7 @@ namespace AfterSchoolUpdates
                     temp=null;
                     try{Process.Start(new ProcessStartInfo(path){WorkingDirectory=Path.GetDirectoryName(path),UseShellExecute=false});}
                     catch{File.Replace(backup,path,null);throw;}
+                    Release.TrimBackups(path,backup);
                 }
             }
             catch(OperationCanceledException){if(!cancel.IsCancellationRequested)MessageBox.Show(this,"The update request timed out. Please try again.",Text);}

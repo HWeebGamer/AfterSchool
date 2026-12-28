@@ -20,6 +20,7 @@ public partial class App:Application
         {
             if(e.Args.Contains("--timing-fixture")){await Task.Delay(1500);Shutdown();return;}
             if(e.Args.Contains("--check")) {await Checks.Run(e.Args);Shutdown();return;}
+            if(!Backups.RecoverAtStartup()){Shutdown();return;}
             new Home().Show();
         }
         catch(Exception ex)
@@ -110,7 +111,7 @@ partial class Home:Window
         Title="After School   ·   Visual Novel Manager";Width=1180;Height=760;MinWidth=930;MinHeight=600;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         FontSize=14;Foreground=Ink(Navy);
-        ApplyAppearance();SetupTracking();
+        ApplyAppearance();SetupTracking();SetupBackups();
         Content=root;root.Children.Add(petals);root.Children.Add(page);
         SizeChanged+=(_,_)=>Blossoms();
         search.TextChanged+=(_,_)=>Refresh();
