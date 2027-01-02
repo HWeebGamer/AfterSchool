@@ -6,9 +6,26 @@ partial class Home
         public object Convert(object value,Type t,object p,System.Globalization.CultureInfo c)=>Math.Max(400,(double)value*.83);
         public object ConvertBack(object value,Type t,object p,System.Globalization.CultureInfo c)=>throw new NotSupportedException();
     }
+    int previewGeneration;
+    async Task WarmDetails(Game game,int generation)
+    {
+        await Task.Delay(450);
+        if(!IsVisible || generation!=previewGeneration)return;
+        var pictures=game.Screens.Select(url=>(Url:url,Width:390))
+            .Concat(game.Cast.Select(p=>p.Portrait).OfType<string>().Select(url=>(Url:url,Width:172)));
+        foreach(var (url,width) in pictures.Distinct())
+        {
+            if(!IsVisible || generation!=previewGeneration)return;
+            try{await Vndb.Picture(url,width);}
+            catch{ /* The gallery can retry later. */ }
+            await Task.Delay(200);
+        }
+    }
     void Details()
     {
+        int generation=++previewGeneration;
         if(selected is not Game g){detail.Content=null;return;}
+        if(section==0)_=WarmDetails(g,generation);
         var heart=Btn(g.Favorite?"♥":"♡",()=>{g.Favorite=!g.Favorite;if(!Save())g.Favorite=!g.Favorite;Refresh();},"#FFE5EF",Pink);
         heart.ToolTip="Toggle favorite";
         var active=sessions.ContainsKey(g);

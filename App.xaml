@@ -1,5 +1,20 @@
 <Application x:Class="AfterSchool.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 <Application.Resources>
+<Style x:Key="GameList" TargetType="ItemsControl">
+ <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+ <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+ <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+ <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+ <Setter Property="Template"><Setter.Value>
+  <ControlTemplate TargetType="ItemsControl">
+   <Grid>
+    <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+    <TextBlock x:Name="empty" Visibility="Collapsed" Foreground="{DynamicResource Tone26466D}" Margin="4,5" Text="No titles match these filters."/>
+   </Grid>
+   <ControlTemplate.Triggers><Trigger Property="HasItems" Value="False"><Setter TargetName="empty" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate>
+ </Setter.Value></Setter>
+</Style>
 <Style TargetType="Button">
  <Setter Property="Padding" Value="16,9"/>
  <Setter Property="Margin" Value="3"/>

@@ -27,6 +27,12 @@ The [VNDB Kana API](https://api.vndb.org/kana) provides title-level metadata and
 
 Library data and cached images are in `%LOCALAPPDATA%\AfterSchool`. Back up library.json with the app closed. The previous save is library.json.bak. Internet access is needed for lookups and uncached images. Run one copy of the app at a time.
 
+## Artwork and startup
+
+The launcher draws visible rows first, then gradually loads the first 48 covers and the selected game's preview and character thumbnails. Other images load as you browse. Opening a full preview reuses the original when available. The launcher shares simultaneous requests and keeps up to 64 MiB of decoded game images in memory, in addition to images currently displayed.
+
+Resized images are stored in `%LOCALAPPDATA%\AfterSchool\Thumbnails` with a 128 MiB cleanup target. You can delete that folder with the launcher closed. It rebuilds from CustomArt and the VNDB originals in Art. The thumbnail limit does not include those originals. The Windows build trades a larger EXE for less startup decompression.
+
 ## Automatic backups
 
 After School creates local restore points for the library, playtime, favourites, character profiles, settings, custom artwork and active background. This is on by default. It runs at startup with existing data, after library or settings changes, when games finish and about every 30 minutes during play. Ordinary 30-second playtime saves still go to the live library.
@@ -74,7 +80,7 @@ Playtime starts with **Play** and measures how long the selected executable runs
 Use the .NET 10 SDK on Windows x64 with .NET Framework 4.8. The build uses the Windows Framework C# compiler to create the standalone updater and embed it in the app. Both EXEs are written to dist.
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false -p:DebugType=None -o dist
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false -p:NuGetAudit=false -p:DebugType=None -o dist
 .\dist\AfterSchool.exe --check --live | Out-Null
 Get-Content check.log
 ```

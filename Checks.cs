@@ -29,6 +29,20 @@ static class Checks
         Library.Save([local]);
         var saved=Library.Load().Single();
         if(!saved.JapaneseLocale || !saved.Custom || saved.Developers.Count!=2 || saved.Date!="2020" || saved.Cast.Single().Bio!="Profile" || saved.Cover!=key || (await Vndb.Picture(saved.Screens.Single(),96)).PixelWidth!=96)throw new Exception("Manual entry failed");
+        var requests=Enumerable.Range(0,12).Select(_=>Vndb.Picture(key,92)).ToArray();
+        var images=await Task.WhenAll(requests);
+        if(images.Any(i=>!ReferenceEquals(i,images[0]) || !i.IsFrozen || i.PixelWidth!=92) ||
+           !ReferenceEquals(await Vndb.Picture(key,92),images[0]))throw new Exception("Image reuse failed");
+        var cachedUrl="https://t.vndb.org/cv/test.png";
+        var id=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(cachedUrl)));
+        var art=Directory.CreateDirectory(Path.Combine(Library.Root,"Art"));
+        File.WriteAllBytes(Path.Combine(art.FullName,id),data);
+        var thumbs=Directory.CreateDirectory(Path.Combine(Library.Root,"Thumbnails"));
+        File.WriteAllBytes(Path.Combine(thumbs.FullName,id+"-172.png"),[0]);
+        foreach(var width in new[]{172,390,1600})
+            if((await Vndb.Picture(cachedUrl,width)).PixelWidth!=width)throw new Exception("Image size failed");
+        if(!File.Exists(Path.Combine(thumbs.FullName,key[6..]+"-92.png")))throw new Exception("Thumbnail missing");
+        File.AppendAllText("check.log","Image reuse, cached VNDB and thumbnail repair passed\n");
         File.AppendAllText("check.log","Custom fields and local art passed"+Environment.NewLine);
         var g=new Game{Title="School Days HQ",Folder=Environment.CurrentDirectory};
         if(args.Contains("--live"))
@@ -43,7 +57,7 @@ static class Checks
         else {g.Story="A story about school.";g.Cast=[new("Name","A character description.",null)];}
         Library.Save([g,new Game{Title="Shiny Days",Category="Playing"}]);
         Library.Save(Library.Load());
-        var loaded=new Home();
+        var loaded=new Home(Library.Load());
         if(args.Contains("--install-test"))
         {
             try{LocaleInstall.Unpack([0],CancellationToken.None);throw new Exception("Invalid archive accepted");}
@@ -93,8 +107,11 @@ partial class Home
     }
     internal async Task TestViews()
     {
+        await backgroundReady;
         await Task.Delay(550);Render("library");
-        foreach(Button row in list.Children)
+        if(list.ItemContainerGenerator.ContainerFromIndex(0)==null)throw new Exception("Missing game row");
+        foreach(var row in Enumerable.Range(0,list.Items.Count)
+            .Select(i=>list.ItemContainerGenerator.ContainerFromIndex(i)).OfType<ContentControl>().Select(c=>(Button)c.Content))
         {
             var content=(StackPanel)row.Content;
             var labels=(StackPanel)content.Children[1];
@@ -118,7 +135,7 @@ partial class Home
         sort.SelectedIndex=7;selected=null;Refresh();
         if(selected!=games[0])throw new Exception("Developer descending");
         developer.SelectedItem="Second";
-        if(list.Children.Count!=1 || selected!=games[0])throw new Exception("Co-developer filter");
+        if(list.Items.Count!=1 || selected!=games[0])throw new Exception("Co-developer filter");
         games[0].Studio=original;games[0].Developers=devs;
         games[1].Studio="";ShowLibrary();
         File.AppendAllText("check.log","Developer filter and sorting passed"+Environment.NewLine);
@@ -140,6 +157,19 @@ partial class Home
         await pendingBackup;
         if(!Backups.History().Any(p=>p.State.Games.Any(g=>g.Playtime>TimeSpan.FromHours(2))))throw new Exception("Auto backup failed");
         Render("backups",(FrameworkElement)BackupWindow(Settings()).Content);
+        games.Clear();
+        games.AddRange(Enumerable.Range(0,1000).Select(i=>new Game{Title=$"Sample {i:D4}"}));
+        ShowLibrary();Render("large");
+        var count=Enumerable.Range(0,games.Count).Count(i=>list.ItemContainerGenerator.ContainerFromIndex(i)!=null);
+        if(count is <1 or >40)throw new Exception($"Expected virtual rows, got {count}");
+        var grid=(Grid)VisualTreeHelper.GetChild(list,0);
+        var scroll=(ScrollViewer)grid.Children[0];
+        scroll.ScrollToEnd();root.UpdateLayout();
+        if(list.ItemContainerGenerator.ContainerFromIndex(999) is not ContentControl{Content:Button last})
+            throw new Exception("Could not scroll to final game");
+        last.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if(selected!=list.Items[999] || scroll.VerticalOffset==0)throw new Exception("Scrolled selection failed");
+        File.AppendAllText("check.log",$"Rendered {count} rows for 1000 titles and selected the last game\n");
         games.Clear();ShowLibrary();games.Add(new Game{Title="Test"});search.Clear();ShowLibrary();
     }
 }

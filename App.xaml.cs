@@ -20,8 +20,8 @@ public partial class App:Application
         {
             if(e.Args.Contains("--timing-fixture")){await Task.Delay(1500);Shutdown();return;}
             if(e.Args.Contains("--check")) {await Checks.Run(e.Args);Shutdown();return;}
-            if(!Backups.RecoverAtStartup()){Shutdown();return;}
-            new Home().Show();
+            if(!Backups.RecoverAtStartup(out var library)){Shutdown();return;}
+            new Home(library).Show();
         }
         catch(Exception ex)
         {
@@ -95,27 +95,34 @@ static class UI
 
 partial class Home:Window
 {
-    readonly List<Game> games=Library.Load();
+    readonly List<Game> games;
     readonly Grid root=new(), page=new(){Margin=new(24)};
     readonly Canvas petals=new(){IsHitTestVisible=false,ClipToBounds=true};
     DockPanel? layout; readonly ContentControl detail=new(){HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
-    readonly StackPanel list=new();
+    readonly GameList list=new();
+    bool changingDevelopers;
     readonly TextBox search=new(){Margin=new(3),ToolTip="Search titles"};
     readonly ComboBox developer=Choice(["All developers"]);
     readonly ComboBox category=Choice(["All categories","Favorites",..Categories]),sort=Choice(["Title A–Z","Title Z–A","Last played","Recently added","Release date","Most played","Developer A–Z","Developer Z–A"]);
     static readonly string[] Categories=["Backlog","Playing","Completed","On hold","Dropped"];
     Game? selected;
     int section;
-    public Home()
+    public Home(List<Game>? library=null)
     {
+        games=library??Library.Load();
+        list.Build=BuildRow;
+        list.Style=(Style)FindResource("GameList");
         Title="After School   ·   Visual Novel Manager";Width=1180;Height=760;MinWidth=930;MinHeight=600;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         FontSize=14;Foreground=Ink(Navy);
-        ApplyAppearance();SetupTracking();SetupBackups();
+        if(library==null)ApplyAppearance();
+        else backgroundReady=LoadBackground();
+        SetupTracking();SetupBackups();
+        ContentRendered+=WarmLibrary;
         Content=root;root.Children.Add(petals);root.Children.Add(page);
         SizeChanged+=(_,_)=>Blossoms();
         search.TextChanged+=(_,_)=>Refresh();
-        developer.SelectionChanged+=(_,_)=>Refresh();
+        developer.SelectionChanged+=(_,_)=>{if(!changingDevelopers)Refresh();};
         category.SelectionChanged+=(_,_)=>Refresh();
         sort.SelectionChanged+=(_,_)=>Refresh();
         ShowLibrary();
@@ -142,8 +149,10 @@ partial class Home:Window
     {
         page.Children.Clear();
         var developerList=games.SelectMany(g=>g.DeveloperNames()).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase);
+        changingDevelopers=true;
         developer.ItemsSource=new[]{"All developers","Unassigned"}.Concat(developerList).ToList();
         developer.SelectedIndex=0;
+        changingDevelopers=false;
         if(games.Count==0)
         {
             var title=Label("After School",78,"White",true);
@@ -168,7 +177,7 @@ partial class Home:Window
         search.TextChanged+=(_,_)=>hint.Visibility=search.Text.Length==0?Visibility.Visible:Visibility.Hidden;
         var options=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Children={category,sort}};
         var settingsLink=SettingsButton();DockPanel.SetDock(settingsLink,Dock.Bottom);
-        var side=PanelBox(Above(Col(head,new Grid{Children={search,hint}},options,developer),new DockPanel{Children={settingsLink,Scroll(list)}}),12);
+        var side=PanelBox(Above(Col(head,new Grid{Children={search,hint}},options,developer),new DockPanel{Children={settingsLink,list}}),12);
         side.Width=353;
         layout=new DockPanel{Children={side,detail}};
         page.Children.Add(layout);Refresh();
@@ -187,18 +196,54 @@ partial class Home:Window
             6=>pinned.ThenBy(g=>g.Studio.Length==0).ThenBy(g=>g.Studio,StringComparer.CurrentCultureIgnoreCase).ThenBy(g=>g.Title),
             7=>pinned.ThenBy(g=>g.Studio.Length==0).ThenByDescending(g=>g.Studio,StringComparer.CurrentCultureIgnoreCase).ThenBy(g=>g.Title),
             _=>pinned.ThenBy(g=>g.Title)}).ToList();
-        list.Children.Clear();
+
         if(!rows.Contains(selected!)){selected=rows.FirstOrDefault();section=0;}
-        foreach(var g in rows)
-        {
-            var name=Label((g.Favorite?"♥  ":"")+g.Title,16,Navy,true);name.MaxHeight=46;name.TextTrimming=TextTrimming.CharacterEllipsis;
-            var subtitle=Label(g.Studio==""?g.Category:g.Category+"  ·  "+g.Studio,13,Grey);
-            subtitle.TextWrapping=TextWrapping.NoWrap;subtitle.TextTrimming=TextTrimming.CharacterEllipsis;
-            var text=Col(name,subtitle);text.Width=205;text.Margin=new(8,0,0,0);
-            var b=Btn(Row(Art(g.Cover,46,62),text),()=>{selected=g;section=0;Refresh();},selected==g?"#FFDEEB":"#F1F7FD");
-            b.Padding=new(6);System.Windows.Automation.AutomationProperties.SetName(b,g.Title+" "+g.Studio);list.Children.Add(b);
-        }
-        if(selected==null)list.Children.Add(Label("No titles match these filters."));
+        list.ItemsSource=rows;
         Details();
+    }
+    async void WarmLibrary(object? sender,EventArgs args)
+    {
+        ContentRendered-=WarmLibrary;
+        var covers=list.Items.Cast<Game>().Take(48).Select(g=>g.Cover).OfType<string>().Distinct().ToArray();
+        foreach(var url in covers)
+        {
+            await Task.Delay(100);
+            if(!IsVisible)return;
+            try{await Vndb.Picture(url,92);}
+            catch{ /* A visible row can retry later. */ }
+        }
+    }
+
+    Button BuildRow(Game g)
+    {
+        var name=Label((g.Favorite?"♥  ":"")+g.Title,16,Navy,true);name.MaxHeight=46;name.TextTrimming=TextTrimming.CharacterEllipsis;
+        var subtitle=Label(g.Studio==""?g.Category:g.Category+"  ·  "+g.Studio,13,Grey);
+        subtitle.TextWrapping=TextWrapping.NoWrap;subtitle.TextTrimming=TextTrimming.CharacterEllipsis;
+        var text=Col(name,subtitle);text.Width=205;text.Margin=new(8,0,0,0);
+        var b=Btn(Row(Art(g.Cover,46,62),text),()=>SelectGame(g),selected==g?"#FFDEEB":"#F1F7FD");
+        b.Padding=new(6);System.Windows.Automation.AutomationProperties.SetName(b,g.Title+" "+g.Studio);return b;
+    }
+
+    void SelectGame(Game game)
+    {
+        void Highlight(Game? item,string color)
+        {
+            if(item!=null && list.ItemContainerGenerator.ContainerFromItem(item) is ContentControl{Content:Button button})
+                button.Background=Ink(color);
+        }
+        Highlight(selected,"#F1F7FD");
+        selected=game;section=0;
+        Highlight(game,"#FFDEEB");
+        Details();
+    }
+
+    sealed class GameList:ItemsControl
+    {
+        public Func<Game,Button> Build=null!;
+        protected override DependencyObject GetContainerForItemOverride()=>new ContentControl{HorizontalContentAlignment=HorizontalAlignment.Stretch};
+        protected override void PrepareContainerForItemOverride(DependencyObject container,object item)
+            =>((ContentControl)container).Content=Build((Game)item);
+        protected override void ClearContainerForItemOverride(DependencyObject container,object item)
+            =>((ContentControl)container).Content=null;
     }
 }

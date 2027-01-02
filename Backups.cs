@@ -165,13 +165,14 @@ static class Backups
         return state;
     }
 
-    public static bool RecoverAtStartup()
+    public static bool RecoverAtStartup(out List<Game> library)
     {
+        library=[];
         var path=Path.Combine(Library.Root,"library.json");
         bool missing=!File.Exists(path);
         if(!missing)
         {
-            try{Library.Load();return true;}
+            try{library=Library.Load();return true;}
             catch(JsonException){}
         }
         var previous=path+".bak";
@@ -182,13 +183,13 @@ static class Backups
         if(!missing)File.Copy(path,path+"."+Guid.NewGuid().ToString("N")+".damaged");
         foreach(var point in points)
         {
-            try{Restore(point);return true;}
+            try{library=Restore(point).Games;return true;}
             catch(Exception e) when(e is IOException or InvalidDataException or JsonException){ }
         }
         if(File.Exists(previous))
         {
             var data=File.ReadAllBytes(previous);
-            if(JsonSerializer.Deserialize<List<Game>>(data)!=null){AtomicWrite(path,data);return true;}
+            if(JsonSerializer.Deserialize<List<Game>>(data) is {} recovered){library=recovered;AtomicWrite(path,data);return true;}
         }
         throw new IOException("No usable backup found. Check "+Folder);
     }

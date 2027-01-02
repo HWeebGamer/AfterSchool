@@ -52,7 +52,7 @@ static class Library
     }
 }
 
-static class Vndb
+static partial class Vndb
 {
     static readonly HttpClient Client=new(){Timeout=TimeSpan.FromSeconds(20)};
     static Vndb()=>Client.DefaultRequestHeaders.UserAgent.ParseAdd("AfterSchool/1.0");
@@ -109,25 +109,5 @@ static class Vndb
         bmp.BeginInit();bmp.CacheOption=BitmapCacheOption.OnLoad;
         bmp.StreamSource=stream;bmp.DecodePixelWidth=width;
         bmp.EndInit();bmp.Freeze();return bmp;
-    }
-    static readonly SemaphoreSlim Downloads=new(3);
-    public static async Task<BitmapImage> Picture(string url,int width)
-    {
-        if(Regex.IsMatch(url,@"^local:[A-F0-9]{64}$"))
-            return await Task.Run(()=>DecodePicture(File.ReadAllBytes(Path.Combine(Library.Root,"CustomArt",url[6..])),width));
-        var uri=new Uri(url);
-        if(uri.Scheme!="https" || uri.Host!="t.vndb.org") throw new IOException("Invalid image host");
-        var dir=Path.Combine(Library.Root,"Art");
-        var file=Path.Combine(dir,Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(url))));
-        await Downloads.WaitAsync();
-        try
-        {
-            Directory.CreateDirectory(dir);
-            var bytes=File.Exists(file)?await File.ReadAllBytesAsync(file):await Client.GetByteArrayAsync(uri);
-            var result=await Task.Run(()=>DecodePicture(bytes,width));
-            if(!File.Exists(file)) File.WriteAllBytes(file,bytes);
-            return result;
-        }
-        finally { Downloads.Release(); }
     }
 }

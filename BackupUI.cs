@@ -12,10 +12,23 @@ partial class Home
 
     void SetupBackups()
     {
-        Loaded+=(_,_)=>{
-            if(games.Count>0 || File.Exists(Path.Combine(Library.Root,"settings.json")))QueueLibrary();
+        ContentRendered+=StartupBackups;
+        async void StartupBackups(object? sender,EventArgs args)
+        {
+            ContentRendered-=StartupBackups;
+            await backgroundReady;
+            if(!IsVisible)return;
+            if(lastQueued==default && (games.Count>0 || File.Exists(Path.Combine(Library.Root,"settings.json"))))
+            {
+                lastQueued=DateTime.UtcNow;
+                var settings=prefs;
+                var wallpaper=startupWallpaper;
+                var snapshot=games.Select(g=>g.Copy()).ToArray();
+                Enqueue(()=>Backups.Create(JsonSerializer.SerializeToUtf8Bytes(snapshot),settings,wallpaper));
+            }
+            startupWallpaper=null;
             foreach(var g in games.Where(g=>g.BackupSaves))QueueSaves(g);
-        };
+        }
         Closed+=(_,_)=>pendingBackup.GetAwaiter().GetResult();
     }
 

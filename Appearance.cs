@@ -64,7 +64,37 @@ partial class Home
         bmp.StreamSource=stream;bmp.DecodePixelWidth=2560;bmp.EndInit();bmp.Freeze();
         return bmp;
     }
-    static BitmapImage Campus(bool night)=>new(new Uri("pack://application:,,,/"+(night?"night":"campus")+".png"));
+    static readonly Lazy<BitmapImage> Day=new(()=>CampusImage("campus"));
+    static readonly Lazy<BitmapImage> Night=new(()=>CampusImage("night"));
+    static BitmapImage CampusImage(string name)
+    {
+        using var stream=Application.GetResourceStream(new Uri("pack://application:,,,/"+name+".png")).Stream;
+        var image=new BitmapImage();
+        image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;
+        image.StreamSource=stream;image.EndInit();image.Freeze();
+        return image;
+    }
+    static BitmapImage Campus(bool night)=>(night?Night:Day).Value;
+
+    Task backgroundReady=Task.CompletedTask;
+    byte[]? startupWallpaper;
+    async Task LoadBackground()
+    {
+        Palette.Apply(prefs.Night);
+        root.Background=Ink("#EDF6FF");
+        var choice=prefs;
+        var path=Preferences.Wallpaper;
+        var image=await Task.Run(()=>{
+            if(choice.Custom)
+            {
+                try{startupWallpaper=File.ReadAllBytes(path);return Decode(startupWallpaper);}
+                catch{return null;}
+            }
+            return Campus(choice.Night);
+        });
+        if(image==null){prefs=choice with{Custom=false};image=Campus(choice.Night);}
+        root.Background=new ImageBrush(image){Stretch=Stretch.UniformToFill};
+    }
     void ApplyAppearance(BitmapImage? image=null)
     {
         Palette.Apply(prefs.Night);
@@ -76,7 +106,7 @@ partial class Home
         root.Background=new ImageBrush(prefs.Custom?image:Campus(prefs.Night)){Stretch=Stretch.UniformToFill};
         Blossoms();
     }
-    Button SettingsButton()=>Btn("⚙   Settings",()=>Settings().ShowDialog(),"#F5FFFFFF");
+    Button SettingsButton()=>Btn("⚙   Settings",async ()=>{await backgroundReady;if(IsVisible)Settings().ShowDialog();},"#F5FFFFFF");
     internal Window Settings()
     {
         var w=new Window{Title="Settings",Owner=IsLoaded?this:null,Width=520,Height=Math.Min(820,SystemParameters.WorkArea.Height-20),MinWidth=435,MinHeight=460,
